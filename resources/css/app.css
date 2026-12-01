@@ -1,0 +1,268 @@
+@import 'tailwindcss';
+
+@source '../js/**/*.js';
+@source '../js/**/*.jsx';
+@source '../views/**/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Iowan Old Style', 'Baskerville', 'Times New Roman', serif;
+    --color-ink: #0b0c0d;
+    --color-charcoal: #131517;
+    --color-stone: #242526;
+    --color-ivory: #f3f0e8;
+    --color-muted: #9b9b96;
+    --color-gold: #c9a45c;
+    --color-gold-deep: #8d6829;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        background: var(--color-ink);
+    }
+
+    body {
+        margin: 0;
+        overflow-x: hidden;
+        background: var(--color-ink);
+        color: white;
+        font-family: var(--font-sans);
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    section {
+        scroll-margin-top: 5.5rem;
+    }
+
+    .section-space[id]:not(#home) {
+        scroll-margin-top: -1rem;
+    }
+
+    button,
+    a,
+    input,
+    textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    a {
+        outline-offset: 4px;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+        outline: 1px solid var(--color-gold);
+    }
+}
+
+@media (min-width: 40rem) {
+    .section-space[id]:not(#home) {
+        scroll-margin-top: -3rem;
+    }
+}
+
+@media (min-width: 64rem) {
+    .section-space[id]:not(#home) {
+        scroll-margin-top: -5rem;
+    }
+}
+
+@media (max-height: 42rem) {
+    .admin-sidebar__header {
+        height: 3.5rem;
+    }
+
+    .admin-sidebar__content {
+        padding-block: 0.5rem;
+    }
+
+    .admin-sidebar__nav-item,
+    .admin-sidebar__system-button {
+        min-height: 1.75rem;
+        padding-block: 0.375rem;
+    }
+
+    .admin-sidebar__system {
+        margin-top: 0.5rem;
+        padding-top: 0.375rem;
+    }
+
+    .admin-sidebar__system-button {
+        margin-top: 0.375rem;
+    }
+
+    .admin-sidebar__footer {
+        padding: 0.5rem;
+    }
+
+    .admin-sidebar__profile {
+        padding: 0.375rem 0.5rem;
+    }
+}
+
+@layer components {
+    .page-shell {
+        @apply mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-12 xl:px-16;
+    }
+
+    .section-space {
+        @apply py-24 sm:py-32 lg:py-40;
+    }
+
+    .nav-link {
+        @apply relative py-2 text-[0.8rem] font-semibold uppercase tracking-[0.15em] text-white/45 transition-colors duration-300 hover:text-white;
+    }
+
+    .nav-link::after {
+        content: '';
+        @apply absolute inset-x-1 -bottom-px h-px origin-left scale-x-0 bg-gold transition-transform duration-300;
+    }
+
+    .nav-link-active {
+        @apply text-white;
+    }
+
+    .nav-link-active::after {
+        @apply scale-x-100;
+    }
+
+    .gold-button {
+        @apply inline-flex min-h-12 items-center justify-center gap-3 border border-gold bg-gold px-5 text-[0.64rem] font-bold uppercase tracking-[0.17em] text-ink transition duration-300 hover:bg-transparent hover:text-gold;
+    }
+
+    .museum-tag {
+        @apply inline-flex border border-white/10 bg-white/[0.025] px-3 py-1.5 text-[0.57rem] uppercase tracking-[0.16em] text-white/45;
+    }
+
+    .icon-button {
+        @apply grid size-10 shrink-0 place-items-center border border-white/15 text-white/60 transition duration-300 hover:border-gold hover:bg-gold hover:text-ink;
+    }
+
+    .timeline-button {
+        @apply relative z-10 flex min-h-20 w-full items-center gap-5 py-3 pl-1 pr-4 text-left text-white/35 transition duration-300 hover:text-white;
+    }
+
+    .timeline-button-active {
+        @apply translate-x-2 text-gold;
+    }
+
+    .timeline-dot {
+        @apply relative z-10 size-7 shrink-0 rounded-full border border-white/15 bg-charcoal transition duration-300;
+    }
+
+    .timeline-dot::after {
+        content: '';
+        @apply absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 transition duration-300;
+    }
+
+    .timeline-button-active .timeline-dot {
+        @apply border-gold shadow-[0_0_0_5px_rgba(201,164,92,0.08)];
+    }
+
+    .timeline-button-active .timeline-dot::after {
+        @apply bg-gold;
+    }
+
+    .project-card {
+        @apply h-full overflow-hidden border border-white/10 bg-charcoal transition duration-500 hover:-translate-y-2 hover:border-gold/40 hover:shadow-[0_25px_80px_rgba(0,0,0,0.35)];
+    }
+
+    .filter-button {
+        @apply rounded-full border border-white/10 px-3 py-2 text-[0.56rem] uppercase tracking-[0.16em] text-white/45 transition duration-300 hover:border-white/30 hover:text-white;
+    }
+
+    .filter-button-active {
+        @apply border-gold bg-gold text-ink hover:border-gold hover:text-ink;
+    }
+
+    .gallery-tile {
+        @apply border border-white/[0.08] bg-ink;
+    }
+
+    .company-row {
+        @apply grid gap-6 border-b border-white/10 py-8 transition duration-300 hover:bg-white/[0.02] sm:grid-cols-[auto_1fr] sm:p-6 lg:grid-cols-[auto_0.8fr_1.1fr_auto] lg:items-center lg:gap-10;
+    }
+
+    .form-field {
+        @apply grid gap-2.5;
+    }
+
+    .form-field > span {
+        @apply text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-white/45;
+    }
+
+    .form-field input,
+    .form-field textarea {
+        @apply w-full resize-none border-0 border-b border-white/15 bg-transparent px-0 py-3 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-gold focus:ring-0;
+    }
+}
+
+.hero-grid {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+.museum-carousel {
+    cursor: grab;
+    scrollbar-width: none;
+    contain: layout paint;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.journey-card {
+    contain: layout paint style;
+    content-visibility: auto;
+    contain-intrinsic-size: 23.5rem 35rem;
+}
+
+.museum-carousel.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+}
+
+.museum-carousel::-webkit-scrollbar {
+    display: none;
+}
+
+.future-orbit::before,
+.future-orbit::after {
+    content: '';
+    position: absolute;
+    border: 1px solid rgb(11 12 13 / 0.08);
+    border-radius: 999px;
+}
+
+.future-orbit::before {
+    inset: 5rem;
+}
+
+.future-orbit::after {
+    inset: 10rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
