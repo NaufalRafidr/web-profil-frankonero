@@ -1,0 +1,27 @@
+name: frankonero
+
+services:
+  app:
+    build: .
+    image: frankonero:latest
+    container_name: frankonero
+    restart: unless-stopped
+    env_file: .env.production
+    volumes:
+      - storage:/var/www/html/storage
+    networks:
+      - n8n_default
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  storage:
+
+networks:
+  n8n_default:
+    external: true
+
