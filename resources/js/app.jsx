@@ -4,13 +4,11 @@ import {
     ArrowDown,
     ArrowRight,
     ArrowUp,
-    ArrowUpRight,
     AtSign,
     ChevronLeft,
     ChevronRight,
     Clock3,
     ExternalLink,
-    Layers3,
     Mail,
     Menu,
     MessageCircle,
@@ -288,6 +286,12 @@ function Hero() {
                                     <span key={interest} className="museum-tag">{interest}</span>
                                 ))}
                             </div>
+                            {portfolio.owner.principle && (
+                                <blockquote className="mt-6 max-w-xl border-t border-white/10 pt-5">
+                                    <p className="text-[0.55rem] font-semibold uppercase tracking-[0.22em] text-gold">Prinsip hidup</p>
+                                    <p className="mt-2 font-display text-lg italic leading-7 text-ivory/85 sm:text-xl">{portfolio.owner.principle}</p>
+                                </blockquote>
+                            )}
                         </div>
                         <a href="#journey" className="gold-button group">
                             Explore my journey
@@ -330,7 +334,7 @@ function Hero() {
     );
 }
 
-function Journey() {
+function useMuseumCarousel() {
     const carouselRef = useRef(null);
     const dragStateRef = useRef({ active: false, moved: false, velocity: 0 });
     const dragFrameRef = useRef(null);
@@ -361,7 +365,7 @@ function Journey() {
         }
         carousel.classList.remove('is-dragging');
 
-        const firstCard = carousel.querySelector('[data-journey-card]');
+        const firstCard = carousel.querySelector('[data-carousel-card]');
         const gap = Number.parseFloat(window.getComputedStyle(carousel).columnGap) || 0;
         const distance = firstCard ? firstCard.offsetWidth + gap : Math.min(carousel.clientWidth * 0.82, 430);
         carousel.scrollBy({ left: direction * distance, behavior: 'smooth' });
@@ -465,6 +469,35 @@ function Journey() {
         }
     };
 
+    const preventClickAfterDrag = (event) => {
+        if (!suppressClickRef.current) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+    };
+
+    return {
+        carouselRef,
+        scrollCarousel,
+        preventClickAfterDrag,
+        carouselPointerProps: {
+            onPointerDown: startDrag,
+            onPointerMove: moveDrag,
+            onPointerUp: (event) => finishDrag(event),
+            onPointerCancel: (event) => finishDrag(event, false),
+            onDragStart: (event) => event.preventDefault(),
+        },
+    };
+}
+
+function Journey() {
+    const {
+        carouselRef,
+        scrollCarousel,
+        preventClickAfterDrag,
+        carouselPointerProps,
+    } = useMuseumCarousel();
+
     return (
         <section id="journey" className="section-space relative overflow-hidden bg-charcoal">
             <div className="page-shell relative">
@@ -485,10 +518,7 @@ function Journey() {
                     <div
                         ref={carouselRef}
                         className="museum-carousel flex gap-5 overflow-x-auto pb-5 sm:gap-6"
-                        onPointerDown={startDrag}
-                        onPointerMove={moveDrag}
-                        onPointerUp={(event) => finishDrag(event)}
-                        onPointerCancel={(event) => finishDrag(event, false)}
+                        {...carouselPointerProps}
                         role="region"
                         aria-label="Carousel perjalanan karier"
                     >
@@ -496,8 +526,9 @@ function Journey() {
                             <a
                                 key={`${item.year}-${item.type}`}
                                 href={`/journey/${slugify(item.title)}`}
-                                data-journey-card
-                                onClick={(event) => suppressClickRef.current && event.preventDefault()}
+                                data-carousel-card
+                                draggable="false"
+                                onClick={preventClickAfterDrag}
                                 className="journey-card group flex min-h-[35rem] w-[82vw] max-w-[23.5rem] shrink-0 snap-start flex-col overflow-hidden border border-white/10 bg-ink text-left transition-colors duration-200 hover:border-gold/45 sm:w-[22rem] lg:w-[23.5rem]"
                             >
                                 <div className="relative aspect-[1.16/1] w-full overflow-hidden bg-stone">
@@ -532,40 +563,71 @@ function Journey() {
 }
 
 function Projects() {
+    const {
+        carouselRef,
+        scrollCarousel,
+        preventClickAfterDrag,
+        carouselPointerProps,
+    } = useMuseumCarousel();
+
     return (
-        <section id="projects" className="section-space relative">
+        <section id="projects" className="section-space relative overflow-hidden">
             <div className="page-shell">
-                <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                <Reveal className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
                     <SectionHeading
                         chapter="02"
                         eyebrow={portfolio.sectionHeadings.projects.eyebrow}
                         title={portfolio.sectionHeadings.projects.title}
                         description={portfolio.sectionHeadings.projects.description}
                     />
-                    <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-white/35"><Layers3 size={15} className="text-gold" /> {portfolio.projects.length} artifacts on display</p>
+                    <div className="flex shrink-0 items-center gap-3 sm:pb-2">
+                        <button type="button" onClick={() => scrollCarousel(-1)} aria-label="Geser project ke kiri" className="icon-button size-12 rounded-full"><ChevronLeft size={18} /></button>
+                        <button type="button" onClick={() => scrollCarousel(1)} aria-label="Geser project ke kanan" className="icon-button size-12 rounded-full"><ChevronRight size={18} /></button>
+                    </div>
                 </Reveal>
 
-                <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {portfolio.projects.map((project, index) => (
-                        <Reveal key={project.title} delay={index * 0.1}>
-                            <a href={`/projects/${slugify(project.title)}`} className="project-card group block w-full text-left">
+                <div className="mt-14">
+                    <div
+                        ref={carouselRef}
+                        className="museum-carousel flex gap-5 overflow-x-auto pb-5 sm:gap-6"
+                        {...carouselPointerProps}
+                        role="region"
+                        aria-label="Carousel project"
+                    >
+                        {portfolio.projects.map((project, index) => (
+                            <a
+                                key={project.title}
+                                href={`/projects/${slugify(project.title)}`}
+                                data-carousel-card
+                                draggable="false"
+                                onClick={preventClickAfterDrag}
+                                className="project-card group flex h-[42rem] w-[82vw] max-w-[23.5rem] shrink-0 snap-start flex-col text-left sm:w-[22rem] lg:w-[23.5rem]"
+                            >
                                 <div className="relative aspect-[1.16/1] w-full overflow-hidden bg-stone">
-                                    <img src={getOptimizedImageUrl(project.image)} alt={`Preview ${project.title}`} loading="lazy" decoding="async" className="size-full object-cover opacity-90 transition-opacity duration-200 group-hover:opacity-100" />
+                                    <img src={getOptimizedImageUrl(project.image)} alt={`Preview ${project.title}`} loading="lazy" decoding="async" draggable="false" className="size-full object-cover opacity-90 transition-opacity duration-200 group-hover:opacity-100" />
                                     <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-black/20" />
                                     <span className="absolute left-4 top-4 bg-ink/80 px-3 py-2 text-[0.55rem] uppercase tracking-[0.2em] text-gold backdrop-blur">{project.status}</span>
-                                    <span className="absolute bottom-4 right-4 grid size-11 translate-y-2 place-items-center rounded-full bg-gold text-ink opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"><ArrowUpRight size={18} /></span>
                                 </div>
-                                <div className="p-6">
-                                    <p className="text-[0.6rem] uppercase tracking-[0.24em] text-gold">{project.category} · 0{index + 1}</p>
-                                    <h3 className="mt-3 font-display text-3xl text-ivory">{project.title}</h3>
-                                    <p className="mt-4 text-sm leading-6 text-muted"><RichText value={project.description} /></p>
-                                    <div className="mt-6 flex flex-wrap gap-2">
+                                <div className="flex flex-1 flex-col p-6 sm:p-7">
+                                    <p className="truncate text-[0.6rem] uppercase tracking-[0.24em] text-gold">{project.category} · 0{index + 1}</p>
+                                    <h3 className="mt-3 line-clamp-2 h-16 font-display text-3xl leading-[1.05] text-ivory">{project.title}</h3>
+                                    <p className="mt-3 line-clamp-2 h-14 text-sm leading-7 text-muted"><RichText value={project.description} /></p>
+                                    <div className="mt-4 flex h-[4.25rem] flex-wrap content-start gap-2 overflow-hidden">
                                         {project.tech.map((technology) => <span key={technology} className="museum-tag">{technology}</span>)}
+                                    </div>
+                                    <div className="mt-auto flex items-center justify-between gap-4 border-t border-white/10 pt-5">
+                                        <span className="text-[0.57rem] font-semibold uppercase tracking-[0.18em] text-white/40 transition group-hover:text-gold">Explore project</span>
+                                        <span className="grid size-9 place-items-center rounded-full border border-white/15 text-gold transition group-hover:border-gold group-hover:bg-gold group-hover:text-ink"><ArrowRight size={15} /></span>
                                     </div>
                                 </div>
                             </a>
-                        </Reveal>
-                    ))}
+                        ))}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-6">
+                        <p className="text-[0.55rem] uppercase tracking-[0.2em] text-white/25">Swipe or use arrows to explore</p>
+                        <div className="h-px flex-1 bg-white/[0.07]" />
+                        <p className="text-[0.55rem] tracking-[0.22em] text-white/25">02 — {String(portfolio.projects.length).padStart(2, '0')}</p>
+                    </div>
                 </div>
             </div>
 
@@ -706,20 +768,19 @@ function Gallery() {
             <AnimatePresence>
                 {selectedPhoto && (
                     <Modal onClose={() => setSelectedPhoto(null)} label={`Foto ${selectedPhoto.title}`}>
-                        <div className="relative min-h-[70vh]">
-                            <img src={selectedPhoto.image} alt={selectedPhoto.title} className="absolute inset-0 size-full object-cover" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/10" />
+                        <div className="relative flex min-h-64 max-h-[70vh] items-center justify-center overflow-hidden bg-black">
+                            <img src={selectedPhoto.image} alt={selectedPhoto.title} className="block max-h-[70vh] w-auto max-w-full object-contain" />
                             {filteredPhotos.length > 1 && (
                                 <>
                                     <button type="button" onClick={() => selectRelativePhoto(-1)} className="absolute left-3 top-1/2 z-20 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/60 text-white transition hover:border-gold hover:bg-gold hover:text-ink sm:left-5 sm:size-12" aria-label="Lihat foto sebelumnya"><ChevronLeft size={22} /></button>
                                     <button type="button" onClick={() => selectRelativePhoto(1)} className="absolute right-3 top-1/2 z-20 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/60 text-white transition hover:border-gold hover:bg-gold hover:text-ink sm:right-5 sm:size-12" aria-label="Lihat foto berikutnya"><ChevronRight size={22} /></button>
                                 </>
                             )}
-                            <div className="absolute inset-x-0 bottom-0 p-7 sm:p-12">
-                                <p className="text-[0.62rem] uppercase tracking-[0.25em] text-gold">{selectedPhoto.category} · {selectedPhoto.date}</p>
-                                <h3 className="mt-3 font-display text-4xl text-white sm:text-6xl">{selectedPhoto.title}</h3>
-                                <p className="mt-4 max-w-2xl text-sm leading-7 text-white/70">{selectedPhoto.description}</p>
-                            </div>
+                        </div>
+                        <div className="border-t border-white/10 bg-charcoal p-7 sm:px-10 sm:py-8">
+                            <p className="text-[0.62rem] uppercase tracking-[0.25em] text-gold">{selectedPhoto.category} · {selectedPhoto.date}</p>
+                            <h3 className="mt-3 font-display text-4xl text-white sm:text-5xl">{selectedPhoto.title}</h3>
+                            <p className="mt-4 max-w-2xl text-sm leading-7 text-white/70">{selectedPhoto.description}</p>
                         </div>
                     </Modal>
                 )}
@@ -804,11 +865,47 @@ function Companies() {
 
 function Contact() {
     const contactItems = [
-        [Mail, 'Email', portfolio.contact.email],
-        [MessageCircle, 'WhatsApp', portfolio.contact.whatsapp],
-        [Share2, 'LinkedIn', portfolio.contact.linkedin],
-        [AtSign, 'Instagram', portfolio.contact.instagram],
+        [Mail, 'Email', portfolio.contact.email, 'email'],
+        [MessageCircle, 'WhatsApp', portfolio.contact.whatsapp, 'whatsapp'],
+        [Share2, 'LinkedIn', portfolio.contact.linkedin, 'linkedin'],
+        [AtSign, 'Instagram', portfolio.contact.instagram, 'instagram'],
     ];
+
+    const getContactHref = (type, value) => {
+        const contactValue = String(value || '').trim();
+
+        if (!contactValue || contactValue.startsWith('[')) {
+            return null;
+        }
+
+        if (type === 'email') {
+            return `mailto:${contactValue}`;
+        }
+
+        if (type === 'whatsapp') {
+            if (/^https?:\/\//i.test(contactValue)) {
+                return contactValue;
+            }
+
+            const phoneNumber = contactValue.replace(/\D/g, '');
+
+            return phoneNumber ? `https://wa.me/${phoneNumber}` : null;
+        }
+
+        if (/^https?:\/\//i.test(contactValue)) {
+            return contactValue;
+        }
+
+        if (type === 'linkedin') {
+            const profile = contactValue.replace(/^www\./i, '').replace(/^linkedin\.com\//i, '');
+
+            return `https://www.linkedin.com/${profile.startsWith('in/') || profile.startsWith('company/') ? profile : `in/${profile}`}`;
+        }
+
+        const username = contactValue.replace(/^@/, '').replace(/^www\./i, '').replace(/^instagram\.com\//i, '');
+
+        return `https://www.instagram.com/${username}`;
+    };
 
     return (
         <section id="contact" className="relative overflow-hidden border-t border-white/10 bg-[#090909] pb-8 pt-28 sm:pt-36">
@@ -820,12 +917,21 @@ function Contact() {
                         <h2 className="mt-7 text-balance font-display text-5xl leading-[0.95] text-ivory sm:text-7xl">{portfolio.contact.title}</h2>
                         <p className="mt-7 max-w-lg whitespace-pre-line text-sm leading-7 text-muted">{portfolio.contact.description}</p>
                         <div className="mt-12 grid gap-x-12 gap-y-7 sm:grid-cols-2">
-                            {contactItems.map(([Icon, label, value]) => (
+                            {contactItems.map(([Icon, label, value, type]) => {
+                                const href = getContactHref(type, value);
+                                const isExternalLink = href?.startsWith('https://');
+                                const ContactText = href ? 'a' : 'div';
+
+                                return (
                                 <div key={label} className="flex items-center gap-4 border-t border-white/10 pt-5">
                                     <span className="grid size-10 shrink-0 place-items-center rounded-full border border-white/10 text-gold"><Icon size={16} /></span>
-                                    <div className="min-w-0"><p className="text-[0.55rem] uppercase tracking-[0.2em] text-white/35">{label}</p><p className="mt-1 truncate text-sm text-white/75">{value}</p></div>
+                                    <ContactText href={href || undefined} target={isExternalLink ? '_blank' : undefined} rel={isExternalLink ? 'noopener noreferrer' : undefined} aria-label={href ? `${label}: ${value}` : undefined} className="group min-w-0">
+                                        <p className="text-[0.55rem] uppercase tracking-[0.2em] text-white/35">{label}</p>
+                                        <p className="mt-1 truncate text-sm text-white/75 transition-colors group-hover:text-gold">{value}</p>
+                                    </ContactText>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 </Reveal>
@@ -874,10 +980,12 @@ function DetailPage({ detail }) {
                     </div>
 
                     <div className="page-shell mt-12 sm:mt-16">
-                        <div className="relative mx-auto aspect-[16/9] max-w-6xl overflow-hidden border border-white/10 bg-stone">
-                            <img src={getOptimizedImageUrl(item.image, 1800)} alt={isJourney ? `Dokumentasi ${item.title}` : `Preview ${item.title}`} className="absolute inset-0 size-full object-cover" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-black/10" />
-                            {isJourney && <span className="absolute bottom-6 left-6 font-display text-4xl text-white sm:bottom-10 sm:left-10 sm:text-6xl">{item.year}</span>}
+                        <div className="mx-auto flex min-h-64 max-w-6xl items-center justify-center overflow-hidden border border-white/10 bg-black/30">
+                            <div className="relative w-fit max-w-full">
+                                <img src={getOptimizedImageUrl(item.image, 1800)} alt={isJourney ? `Dokumentasi ${item.title}` : `Preview ${item.title}`} className="block max-h-[80vh] w-auto max-w-full object-contain" />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-black/10" />
+                                {isJourney && <span className="absolute bottom-6 left-6 font-display text-4xl text-white sm:bottom-10 sm:left-10 sm:text-6xl">{item.year}</span>}
+                            </div>
                         </div>
                     </div>
 

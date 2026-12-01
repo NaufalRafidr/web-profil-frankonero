@@ -52,7 +52,7 @@ export function RichText({ value = '' }) {
     return <>{children}</>;
 }
 
-export function RichTextEditor({ value = '', onChange, className = '' }) {
+export function RichTextEditor({ value = '', onChange, placeholder = '', className = '' }) {
     const editorRef = useRef(null);
 
     useEffect(() => {
@@ -78,8 +78,12 @@ export function RichTextEditor({ value = '', onChange, className = '' }) {
                 role="textbox"
                 aria-multiline="true"
                 aria-label="Isi teks"
-                className={`min-h-36 w-full border border-white/10 bg-[#0d0f11] px-3.5 py-3 text-sm leading-6 text-white outline-none transition focus:border-gold/70 [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic ${className}`}
-                onInput={(event) => onChange(event.currentTarget.innerHTML)}
+                data-placeholder={placeholder}
+                className={`min-h-36 w-full border border-white/10 bg-[#0d0f11] px-3.5 py-3 text-sm leading-6 text-white outline-none transition empty:before:pointer-events-none empty:before:text-white/15 empty:before:content-[attr(data-placeholder)] focus:border-gold/70 [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic ${className}`}
+                onInput={(event) => {
+                    if (!event.currentTarget.textContent.trim()) event.currentTarget.innerHTML = '';
+                    onChange(event.currentTarget.innerHTML);
+                }}
                 onPaste={(event) => {
                     event.preventDefault();
                     document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));

@@ -169,7 +169,7 @@
     }
 
     .project-card {
-        @apply h-full overflow-hidden border border-white/10 bg-charcoal transition duration-500 hover:-translate-y-2 hover:border-gold/40 hover:shadow-[0_25px_80px_rgba(0,0,0,0.35)];
+        @apply overflow-hidden border border-white/10 bg-charcoal transition duration-500 hover:-translate-y-2 hover:border-gold/40 hover:shadow-[0_25px_80px_rgba(0,0,0,0.35)];
     }
 
     .filter-button {
@@ -219,6 +219,12 @@
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
+}
+
+.museum-carousel [data-carousel-card],
+.museum-carousel img {
+    cursor: inherit;
+    -webkit-user-drag: none;
 }
 
 .journey-card {

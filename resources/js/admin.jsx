@@ -1,13 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
     Archive,
     ArrowUpRight,
-    BarChart3,
     BriefcaseBusiness,
     Building2,
     Check,
     CircleUserRound,
+    Eye,
+    EyeOff,
     FileText,
     GalleryHorizontalEnd,
     LayoutDashboard,
@@ -35,6 +36,73 @@ import {
     portfolio,
 } from './data/portfolio';
 import { RichText, RichTextEditor } from './components/RichText';
+
+const ConfirmationContext = createContext(null);
+
+function useConfirmation() {
+    const requestConfirmation = useContext(ConfirmationContext);
+
+    if (!requestConfirmation) throw new Error('useConfirmation must be used within ConfirmationProvider.');
+
+    return requestConfirmation;
+}
+
+function ConfirmationProvider({ children }) {
+    const [dialog, setDialog] = useState(null);
+
+    useEffect(() => {
+        if (!dialog) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        const handleKeydown = (event) => event.key === 'Escape' && closeDialog(false);
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleKeydown);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeydown);
+        };
+    }, [dialog]);
+
+    const requestConfirmation = (options) => new Promise((resolve) => {
+        setDialog({
+            title: 'Konfirmasi penghapusan',
+            message: 'Apakah Anda yakin ingin menghapus data ini?',
+            confirmLabel: 'Ya, hapus',
+            ...options,
+            resolve,
+        });
+    });
+
+    const closeDialog = (confirmed) => {
+        if (!dialog) return;
+
+        dialog.resolve(confirmed);
+        setDialog(null);
+    };
+
+    return (
+        <ConfirmationContext.Provider value={requestConfirmation}>
+            {children}
+            <AnimatePresence>
+                {dialog && (
+                    <motion.div className="fixed inset-0 z-[200] grid place-items-center bg-black/75 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={() => closeDialog(false)}>
+                        <motion.div role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-message" className="w-full max-w-md border border-white/15 bg-[#171a1d] shadow-[0_30px_90px_rgba(0,0,0,0.55)]" initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} onMouseDown={(event) => event.stopPropagation()}>
+                            <div className="flex items-start gap-4 p-6 sm:p-7">
+                                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-red-400/30 bg-red-400/[0.07] text-red-300"><Trash2 size={19} /></span>
+                                <div><p className="text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-red-300">Tindakan permanen</p><h2 id="confirmation-title" className="mt-2 font-display text-2xl text-white">{dialog.title}</h2><p id="confirmation-message" className="mt-3 text-sm leading-6 text-white/45">{dialog.message}</p></div>
+                            </div>
+                            <div className="flex flex-col-reverse gap-2 border-t border-white/[0.07] p-5 sm:flex-row sm:justify-end sm:px-7">
+                                <button type="button" autoFocus onClick={() => closeDialog(false)} className="min-h-10 border border-white/10 px-4 text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55 transition hover:border-white/30 hover:text-white">Batal</button>
+                                <button type="button" onClick={() => closeDialog(true)} className="inline-flex min-h-10 items-center justify-center gap-2 bg-red-500 px-4 text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-red-400"><Trash2 size={14} /> {dialog.confirmLabel}</button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </ConfirmationContext.Provider>
+    );
+}
 
 const navigation = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -120,52 +188,102 @@ const collectionConfig = {
 
 const newItemTemplates = {
     journey: {
-        year: '[20XX]',
-        type: 'Career',
-        title: '[Judul Perjalanan Baru]',
-        institution: '[Nama Institusi]',
-        description: '[Deskripsi pengalaman]',
-        achievement: '[Pencapaian]',
-        keyAchievement: ['[Achievement]'],
+        year: '',
+        type: '',
+        title: '',
+        institution: '',
+        description: '',
+        achievement: '',
+        keyAchievement: [''],
         image: '',
     },
     projects: {
-        title: '[Nama Project Baru]',
-        category: '[Kategori]',
-        status: 'Concept',
-        description: '[Deskripsi singkat]',
-        longDescription: '[Detail project]',
-        tech: ['[Highlight utama project]'],
+        title: '',
+        category: '',
+        status: '',
+        description: '',
+        longDescription: '',
+        tech: [''],
         image: '',
     },
     futurePlans: {
-        horizon: 'Short-Term',
-        timeframe: '[Target Waktu]',
-        title: '[Target Baru]',
-        description: '[Deskripsi target]',
-        progress: 0,
+        horizon: '',
+        timeframe: '',
+        title: '',
+        description: '',
+        progress: '',
     },
     gallery: {
-        title: '[Judul Kegiatan Baru]',
-        category: 'Personal Activities',
-        date: '[Tahun]',
-        description: '[Deskripsi kegiatan]',
+        title: '',
+        category: '',
+        date: '',
+        description: '',
         image: '',
     },
     companies: {
-        initials: '00',
-        entryType: 'Owned Company',
-        name: '[Nama Perusahaan Baru]',
-        role: '[Founder / Owner / Posisi Kerja]',
-        period: '[20XX–Present]',
-        description: '[Deskripsi perusahaan, bidang usaha, dan layanan utama]',
+        initials: '',
+        entryType: '',
+        name: '',
+        role: '',
+        period: '',
+        description: '',
         logo: '',
-        website: '#',
+        website: '',
+    },
+};
+
+const fieldPlaceholders = {
+    journey: {
+        year: 'Contoh: 2020–2024',
+        type: 'Contoh: Education, Organization, Internship, atau Career',
+        title: 'Masukkan judul perjalanan atau posisi',
+        institution: 'Masukkan nama institusi atau perusahaan',
+        description: 'Ceritakan ringkasan pengalaman pada periode ini',
+        achievement: 'Jelaskan pengalaman dan pencapaian utama',
+        keyAchievement: 'Masukkan achievement',
+    },
+    projects: {
+        title: 'Masukkan nama project',
+        category: 'Contoh: Digital Product',
+        status: 'Contoh: In Progress atau Completed',
+        description: 'Tuliskan ringkasan singkat project',
+        longDescription: 'Ceritakan proses, tantangan, dan hasil project',
+        tech: 'Masukkan highlight project',
+    },
+    futurePlans: {
+        horizon: 'Contoh: Short-Term',
+        timeframe: 'Contoh: 1–2 tahun',
+        title: 'Masukkan nama target',
+        description: 'Jelaskan target dan langkah yang direncanakan',
+        progress: 'Contoh: 50',
+    },
+    gallery: {
+        title: 'Masukkan judul kegiatan',
+        category: 'Contoh: Education atau Personal Activities',
+        date: 'Contoh: Desember 2026',
+        description: 'Ceritakan kegiatan atau momen pada foto',
+    },
+    companies: {
+        initials: 'Contoh: FN',
+        entryType: 'Pilih jenis keterlibatan',
+        name: 'Masukkan nama perusahaan',
+        role: 'Masukkan peran atau posisi',
+        period: 'Contoh: 2024–Present',
+        description: 'Jelaskan perusahaan, peran, dan kontribusi Anda',
+        website: 'Contoh: https://perusahaan.com',
     },
 };
 
 function cloneContent(value) {
     return JSON.parse(JSON.stringify(value));
+}
+
+function isExampleValue(value) {
+    if (typeof value !== 'string') return false;
+
+    const plainValue = value.replace(/<[^>]+>/g, '').trim();
+
+    return /^\[[^\]]+\]$/.test(plainValue);
 }
 
 function getInitialContent() {
@@ -197,6 +315,22 @@ function getItemMeta(section, item) {
 
 function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteName }) {
     const siteInitial = siteName.trim().charAt(0).toUpperCase() || 'M';
+    const requestConfirmation = useConfirmation();
+
+    const confirmLogout = async (event) => {
+        event.preventDefault();
+
+        const logoutForm = event.currentTarget;
+        const confirmed = await requestConfirmation({
+            title: 'Konfirmasi logout',
+            message: 'Apakah Anda yakin ingin keluar dari dashboard admin?',
+            confirmLabel: 'Ya, logout',
+        });
+
+        if (confirmed) {
+            logoutForm.submit();
+        }
+    };
 
     return (
         <>
@@ -256,7 +390,7 @@ function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteNa
                             <p className="truncate text-[0.8rem] font-semibold text-white">{ownerName}</p>
                             <p className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-white/40">Portfolio owner</p>
                         </div>
-                        <form method="POST" action="/admin/logout">
+                        <form method="POST" action="/admin/logout" onSubmit={confirmLogout}>
                             <input type="hidden" name="_token" value={document.querySelector('meta[name="csrf-token"]')?.content || ''} />
                             <button type="submit" className="grid size-8 place-items-center text-white/30 transition hover:text-white" aria-label="Keluar dari dashboard" title="Keluar"><LogOut size={15} /></button>
                         </form>
@@ -309,12 +443,18 @@ function Overview({ content, onNavigate, siteName }) {
         [GalleryHorizontalEnd, 'Gallery photos', content.gallery.length, `${content.gallery.filter((item) => item.publicationStatus === 'published').length} published · ${content.gallery.filter((item) => item.publicationStatus === 'draft').length} draft`],
         [Building2, 'Companies & experience', content.companies.length, `${content.companies.filter((item) => item.publicationStatus === 'published').length} published · ${content.companies.filter((item) => item.publicationStatus === 'draft').length} draft`],
     ];
-    const collectionHealth = [
-        ['Profile & Hero', 88, 'profile'],
-        ['Career Journey', 76, 'journey'],
-        ['Project Collection', 68, 'projects'],
-        ['Contact Information', 82, 'contact'],
-    ];
+    const draftCollections = [
+        ['Career Journey', 'journey'],
+        ['Projects', 'projects'],
+        ['Future Plans', 'futurePlans'],
+        ['Activity Gallery', 'gallery'],
+        ['Companies & Experience', 'companies'],
+    ].map(([label, section]) => ({
+        label,
+        section,
+        count: content[section].filter((item) => item.publicationStatus === 'draft').length,
+    })).filter(({ count }) => count > 0);
+    const totalDrafts = draftCollections.reduce((total, collection) => total + collection.count, 0);
 
     return (
         <div className="grid gap-7">
@@ -343,16 +483,17 @@ function Overview({ content, onNavigate, siteName }) {
             <section className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
                 <article className="border border-white/[0.08] bg-[#131619]">
                     <div className="flex items-center justify-between border-b border-white/[0.07] p-5 sm:px-6">
-                        <div><h2 className="text-sm font-semibold text-white">Collection health</h2><p className="mt-1 text-[0.62rem] text-white/30">Kelengkapan konten utama portfolio.</p></div>
-                        <BarChart3 size={18} className="text-gold" />
+                        <div><h2 className="text-sm font-semibold text-white">Draft untuk ditinjau</h2><p className="mt-1 text-[0.62rem] text-white/30">Konten yang belum tampil di portfolio publik.</p></div>
+                        <span className="flex items-center gap-2 text-xs text-gold"><FileText size={16} /> {totalDrafts} draft</span>
                     </div>
-                    <div className="grid gap-6 p-5 sm:p-6">
-                        {collectionHealth.map(([label, score, section]) => (
-                            <button type="button" key={label} onClick={() => onNavigate(section)} className="group text-left">
-                                <div className="flex items-center justify-between gap-4 text-xs"><span className="text-white/65 transition group-hover:text-gold">{label}</span><span className="text-white/30">{score}%</span></div>
-                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><motion.div className="h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${score}%` }} transition={{ duration: 0.9, delay: 0.2 }} /></div>
+                    <div className="grid gap-2 p-4 sm:p-5">
+                        {draftCollections.length > 0 ? draftCollections.map(({ label, section, count }) => (
+                            <button type="button" key={section} onClick={() => onNavigate(section)} className="group flex min-h-12 items-center gap-3 rounded-sm px-3 text-left text-xs text-white/60 transition hover:bg-white/[0.04] hover:text-white">
+                                <span className="min-w-0 flex-1 truncate">{label}</span>
+                                <span className="text-amber-300">{count} {count === 1 ? 'draft' : 'drafts'}</span>
+                                <ArrowUpRight size={14} className="text-white/25 transition group-hover:text-gold" />
                             </button>
-                        ))}
+                        )) : <p className="px-3 py-4 text-xs leading-5 text-white/40">Tidak ada draft tertunda. Semua konten tersimpan sudah dipublikasikan.</p>}
                     </div>
                 </article>
 
@@ -384,12 +525,31 @@ const textareaClass = `${inputClass} resize-none py-3 leading-6`;
 function ImageField({ value = '', onChange }) {
     const [source, setSource] = useState(() => value.startsWith('data:image/') ? 'device' : 'link');
     const [error, setError] = useState('');
+    const requestConfirmation = useConfirmation();
 
-    const selectSource = (nextSource) => {
+    const selectSource = async (nextSource) => {
+        if (nextSource === 'link' && value.startsWith('data:image/')) {
+            const confirmed = await requestConfirmation({
+                title: 'Ganti sumber foto?',
+                message: 'Foto yang dipilih dari perangkat akan dihapus dari field ini.',
+                confirmLabel: 'Ya, ganti',
+            });
+            if (!confirmed) return;
+            onChange('');
+        }
+
         setSource(nextSource);
         setError('');
+    };
+    const removeImage = async () => {
+        const confirmed = await requestConfirmation({
+            title: 'Hapus foto?',
+            message: 'Foto akan dihapus dari konten ini. Tindakan ini baru tersimpan setelah Anda menyimpan perubahan.',
+        });
+        if (!confirmed) return;
 
-        if (nextSource === 'link' && value.startsWith('data:image/')) onChange('');
+        onChange('');
+        setError('');
     };
 
     const handleFile = async (event) => {
@@ -451,7 +611,7 @@ function ImageField({ value = '', onChange }) {
             {value && (
                 <div className="flex flex-wrap items-start gap-3">
                     <img src={value} alt="Preview foto" className="max-h-40 w-fit max-w-full border border-white/10 object-contain" />
-                    <button type="button" onClick={() => { onChange(''); setError(''); }} className="min-h-9 border border-red-400/30 px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-red-300 transition hover:border-red-400/60 hover:bg-red-400/10">Hapus foto</button>
+                    <button type="button" onClick={removeImage} className="min-h-9 border border-red-400/30 px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-red-300 transition hover:border-red-400/60 hover:bg-red-400/10">Hapus foto</button>
                 </div>
             )}
         </div>
@@ -736,6 +896,7 @@ function ContactInbox() {
     const [deletingMessageId, setDeletingMessageId] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
+    const requestConfirmation = useConfirmation();
 
     const loadMessages = async () => {
         setIsLoading(true);
@@ -770,7 +931,11 @@ function ContactInbox() {
     };
 
     const deleteMessage = async (message) => {
-        if (!window.confirm(`Hapus pesan dari “${message.name}”?`)) return;
+        const confirmed = await requestConfirmation({
+            title: 'Hapus pesan?',
+            message: `Pesan dari “${message.name}” akan dihapus secara permanen.`,
+        });
+        if (!confirmed) return;
 
         setDeletingMessageId(message.id);
         setError('');
@@ -880,23 +1045,25 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
     const [draft, setDraft] = useState(() => {
         const initialDraft = cloneContent(editor.item);
 
-        collectionConfig[editor.section].fields.forEach(([field, , type, options = []]) => {
+        collectionConfig[editor.section].fields.forEach(([field, , type]) => {
             if (type === 'list') {
-                const listItems = normalizeListItems(initialDraft[field]);
+                const listItems = normalizeListItems(initialDraft[field]).filter((item) => !isExampleValue(item));
                 initialDraft[field] = listItems.length > 0 ? listItems : [''];
+            } else if (isExampleValue(initialDraft[field])) {
+                initialDraft[field] = '';
             }
-            if (type === 'select' && !initialDraft[field]) initialDraft[field] = options[0] || '';
         });
 
         return initialDraft;
     });
     const config = collectionConfig[editor.section];
     const isModal = variant === 'modal';
+    const requestConfirmation = useConfirmation();
 
     const updateField = (field, value, type) => {
         let nextValue = value;
         if (type === 'tags') nextValue = value.split(',').map((item) => item.trim()).filter(Boolean);
-        if (type === 'number') nextValue = Number(value);
+        if (type === 'number') nextValue = value === '' ? '' : Number(value);
         setDraft((current) => ({ ...current, [field]: nextValue }));
     };
     const prepareDraft = () => {
@@ -917,7 +1084,13 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
     const addListItem = (field) => {
         setDraft((current) => ({ ...current, [field]: [...current[field], ''] }));
     };
-    const removeListItem = (field, index) => {
+    const removeListItem = async (field, index, label) => {
+        const confirmed = await requestConfirmation({
+            title: `Hapus ${label.toLowerCase()}?`,
+            message: `Poin ${index + 1} akan dihapus dari form ini.`,
+        });
+        if (!confirmed) return;
+
         setDraft((current) => {
             const nextItems = current[field].filter((_, itemIndex) => itemIndex !== index);
 
@@ -939,11 +1112,12 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
                     {config.fields.map(([field, label, type = 'text', options = []]) => {
                         const isWide = type === 'list' || ['description', 'longDescription', 'achievement', 'image', 'website', 'tech'].includes(field);
                         const value = type === 'tags' ? (draft[field] || []).join(', ') : (draft[field] ?? '');
+                        const placeholder = fieldPlaceholders[editor.section]?.[field] || `Masukkan ${label.toLowerCase()}`;
                         if (type === 'image') {
                             return <div key={field} className={`grid gap-2.5 ${isWide ? 'md:col-span-2' : ''}`}><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">{label}</span><ImageField value={value} onChange={(nextValue) => updateField(field, nextValue, type)} /></div>;
                         }
                         if (type === 'richtext') {
-                            return <div key={field} className={`grid gap-2.5 ${isWide ? 'md:col-span-2' : ''}`}><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">{label}</span><RichTextEditor value={value} onChange={(nextValue) => updateField(field, nextValue, type)} /></div>;
+                            return <div key={field} className={`grid gap-2.5 ${isWide ? 'md:col-span-2' : ''}`}><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">{label}</span><RichTextEditor value={value} placeholder={placeholder} onChange={(nextValue) => updateField(field, nextValue, type)} /></div>;
                         }
                         if (type === 'list') {
                             return (
@@ -953,8 +1127,8 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
                                         {value.map((item, index) => (
                                             <div key={`${field}-${index}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                                                 <span className="size-2 rounded-full bg-gold" aria-hidden="true" />
-                                                <input type="text" className={inputClass} value={item} placeholder={`${label} ${index + 1}`} onChange={(event) => updateListItem(field, index, event.target.value)} />
-                                                <button type="button" onClick={() => removeListItem(field, index)} className="grid size-11 place-items-center border border-white/10 text-white/35 transition hover:border-red-400/40 hover:text-red-300" aria-label={`Hapus ${label.toLowerCase()} ${index + 1}`}><Trash2 size={15} /></button>
+                                                <input type="text" className={inputClass} value={item} placeholder={`${placeholder} ${index + 1}`} onChange={(event) => updateListItem(field, index, event.target.value)} />
+                                                <button type="button" onClick={() => removeListItem(field, index, label)} className="grid size-11 place-items-center border border-white/10 text-white/35 transition hover:border-red-400/40 hover:text-red-300" aria-label={`Hapus ${label.toLowerCase()} ${index + 1}`}><Trash2 size={15} /></button>
                                             </div>
                                         ))}
                                     </div>
@@ -966,11 +1140,11 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
                             );
                         }
                         if (type === 'select') {
-                            return <Field key={field} label={label} full={isWide}><select className={inputClass} value={value} onChange={(event) => updateField(field, event.target.value, type)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></Field>;
+                            return <Field key={field} label={label} full={isWide}><select className={`${inputClass} ${value ? 'text-white' : 'text-white/25'}`} value={value} onChange={(event) => updateField(field, event.target.value, type)}><option value="" disabled>{placeholder}</option>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></Field>;
                         }
                         return (
                             <Field key={field} label={label} full={isWide}>
-                                {type === 'textarea' ? <textarea rows="4" className={textareaClass} value={value} onChange={(event) => updateField(field, event.target.value, type)} /> : <input type={type === 'number' ? 'number' : 'text'} min={type === 'number' ? 0 : undefined} max={type === 'number' ? 100 : undefined} className={inputClass} value={value} onChange={(event) => updateField(field, event.target.value, type)} />}
+                                {type === 'textarea' ? <textarea rows="4" className={textareaClass} value={value} placeholder={placeholder} onChange={(event) => updateField(field, event.target.value, type)} /> : <input type={type === 'number' ? 'number' : type === 'url' ? 'url' : 'text'} min={type === 'number' ? 0 : undefined} max={type === 'number' ? 100 : undefined} className={inputClass} value={value} placeholder={placeholder} onChange={(event) => updateField(field, event.target.value, type)} />}
                             </Field>
                         );
                     })}
@@ -992,12 +1166,27 @@ function Toast({ message }) {
     );
 }
 
+function PasswordVisibilityButton({ isVisible, label, onToggle }) {
+    const Icon = isVisible ? Eye : EyeOff;
+
+    return (
+        <button type="button" onClick={onToggle} aria-label={`${isVisible ? 'Sembunyikan' : 'Tampilkan'} ${label}`} aria-pressed={isVisible} className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center text-white/40 transition hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+            <Icon size={17} aria-hidden="true" />
+        </button>
+    );
+}
+
 function SettingsPanel({ onSaved }) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
+    const [visiblePasswords, setVisiblePasswords] = useState({ current: false, new: false, confirmation: false });
     const [error, setError] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+
+    const togglePasswordVisibility = (field) => {
+        setVisiblePasswords((current) => ({ ...current, [field]: !current[field] }));
+    };
 
     const updatePassword = async (event) => {
         event.preventDefault();
@@ -1045,19 +1234,28 @@ function SettingsPanel({ onSaved }) {
             </div>
 
             <form onSubmit={updatePassword} className="grid gap-5 border border-white/[0.08] bg-[#131619] p-5 sm:p-8">
-                <label className="grid gap-2 text-xs text-white/55">
-                    Password saat ini
-                    <input name="current_password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="min-h-11 border border-white/10 bg-[#0d0f11] px-3.5 text-sm text-white outline-none focus:border-gold/70" />
-                </label>
-                <label className="grid gap-2 text-xs text-white/55">
-                    Password baru
-                    <input name="password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="min-h-11 border border-white/10 bg-[#0d0f11] px-3.5 text-sm text-white outline-none focus:border-gold/70" />
+                <div className="grid gap-2 text-xs text-white/55">
+                    <label htmlFor="current_password">Password saat ini</label>
+                    <div className="relative">
+                        <input id="current_password" name="current_password" type={visiblePasswords.current ? 'text' : 'password'} autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 pr-12 text-sm text-white outline-none focus:border-gold/70" />
+                        <PasswordVisibilityButton isVisible={visiblePasswords.current} label="password saat ini" onToggle={() => togglePasswordVisibility('current')} />
+                    </div>
+                </div>
+                <div className="grid gap-2 text-xs text-white/55">
+                    <label htmlFor="new_password">Password baru</label>
+                    <div className="relative">
+                        <input id="new_password" name="password" type={visiblePasswords.new ? 'text' : 'password'} autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 pr-12 text-sm text-white outline-none focus:border-gold/70" />
+                        <PasswordVisibilityButton isVisible={visiblePasswords.new} label="password baru" onToggle={() => togglePasswordVisibility('new')} />
+                    </div>
                     <span className="text-[0.65rem] text-white/30">Minimal 8 karakter.</span>
-                </label>
-                <label className="grid gap-2 text-xs text-white/55">
-                    Konfirmasi password baru
-                    <input name="password_confirmation" type="password" autoComplete="new-password" minLength={8} required value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} className="min-h-11 border border-white/10 bg-[#0d0f11] px-3.5 text-sm text-white outline-none focus:border-gold/70" />
-                </label>
+                </div>
+                <div className="grid gap-2 text-xs text-white/55">
+                    <label htmlFor="password_confirmation">Konfirmasi password baru</label>
+                    <div className="relative">
+                        <input id="password_confirmation" name="password_confirmation" type={visiblePasswords.confirmation ? 'text' : 'password'} autoComplete="new-password" minLength={8} required value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} className="min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 pr-12 text-sm text-white outline-none focus:border-gold/70" />
+                        <PasswordVisibilityButton isVisible={visiblePasswords.confirmation} label="konfirmasi password baru" onToggle={() => togglePasswordVisibility('confirmation')} />
+                    </div>
+                </div>
                 {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
                 <div className="border-t border-white/[0.07] pt-5">
                     <button type="submit" disabled={isSaving} className="flex min-h-11 items-center gap-2 bg-gold px-5 text-[0.62rem] font-bold uppercase tracking-[0.15em] text-ink transition hover:bg-[#dbb970] disabled:cursor-wait disabled:opacity-60"><Save size={15} /> {isSaving ? 'Menyimpan...' : 'Simpan password'}</button>
@@ -1075,6 +1273,7 @@ function AdminApp() {
     const [editor, setEditor] = useState(null);
     const [toast, setToast] = useState('');
     const [status, setStatus] = useState('All changes are stored locally');
+    const requestConfirmation = useConfirmation();
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -1140,9 +1339,14 @@ function AdminApp() {
         setToast(publicationStatus === 'published' ? 'Item berhasil dipublikasikan.' : 'Item berhasil disimpan sebagai draft.');
     };
 
-    const deleteItem = (section, index) => {
+    const deleteItem = async (section, index) => {
         const item = content[section][index];
-        if (!window.confirm(`Hapus “${getItemTitle(item)}”?`)) return;
+        const confirmed = await requestConfirmation({
+            title: `Hapus “${getItemTitle(item)}”?`,
+            message: `Konten ini akan dihapus dari ${collectionConfig[section].title} dan tidak lagi tampil pada halaman user.`,
+        });
+        if (!confirmed) return;
+
         const nextContent = { ...content, [section]: content[section].filter((_, itemIndex) => itemIndex !== index) };
 
         setContent(nextContent);
@@ -1198,6 +1402,8 @@ function AdminApp() {
 
 createRoot(document.getElementById('admin-app')).render(
     <React.StrictMode>
-        <AdminApp />
+        <ConfirmationProvider>
+            <AdminApp />
+        </ConfirmationProvider>
     </React.StrictMode>,
 );
