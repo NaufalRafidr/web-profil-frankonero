@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
     ArrowDown,
@@ -198,78 +199,83 @@ function Navbar({ activeSection }) {
     }, [isOpen]);
 
     return (
-        <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-ink/75 backdrop-blur-xl">
-            <div className="page-shell flex h-[5.5rem] items-center justify-between">
-                <a href="#home" className="group flex items-center gap-4" aria-label="Kembali ke beranda">
-                    <span className="grid size-16 place-items-center overflow-hidden border border-gold/50 font-display text-2xl text-gold transition group-hover:border-gold">
-                        {navbarImage ? <img src={navbarImage} alt={`Foto ${portfolio.owner.name}`} className="size-full object-cover" /> : siteInitial}
-                    </span>
-                    <span className="hidden max-w-56 text-[0.9rem] font-semibold uppercase leading-5 tracking-[0.18em] text-white/90 sm:block">
-                        {siteName}
-                    </span>
-                </a>
+        <>
+            <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-ink/75 backdrop-blur-xl">
+                <div className="page-shell flex h-[5.5rem] items-center justify-between">
+                    <a href="#home" className="group flex items-center gap-4" aria-label="Kembali ke beranda">
+                        <span className="grid size-16 place-items-center overflow-hidden border border-gold/50 font-display text-2xl text-gold transition group-hover:border-gold">
+                            {navbarImage ? <img src={navbarImage} alt={`Foto ${portfolio.owner.name}`} className="size-full object-cover" /> : siteInitial}
+                        </span>
+                        <span className="hidden max-w-56 text-[0.9rem] font-semibold uppercase leading-5 tracking-[0.18em] text-white/90 sm:block">
+                            {siteName}
+                        </span>
+                    </a>
 
-                <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigasi utama">
-                    {navItems.map(([id, label]) => (
-                        <a
-                            key={id}
-                            href={`#${id}`}
-                            className={`nav-link ${activeSection === id ? 'nav-link-active' : ''}`}
+                    <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigasi utama">
+                        {navItems.map(([id, label]) => (
+                            <a
+                                key={id}
+                                href={`#${id}`}
+                                className={`nav-link ${activeSection === id ? 'nav-link-active' : ''}`}
+                            >
+                                {label}
+                            </a>
+                        ))}
+                    </nav>
+
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            className="grid size-10 place-items-center border border-white/15 text-white lg:hidden"
+                            onClick={() => setIsOpen((value) => !value)}
+                            aria-expanded={isOpen}
+                            aria-controls="mobile-navigation"
+                            aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
                         >
-                            {label}
-                        </a>
-                    ))}
-                </nav>
-
-                <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        className="grid size-10 place-items-center border border-white/15 text-white lg:hidden"
-                        onClick={() => setIsOpen((value) => !value)}
-                        aria-expanded={isOpen}
-                        aria-controls="mobile-navigation"
-                        aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                    >
-                        {isOpen ? <X size={19} /> : <Menu size={19} />}
-                    </button>
+                            {isOpen ? <X size={19} /> : <Menu size={19} />}
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </header>
 
-            <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        className="fixed inset-x-0 bottom-0 top-[5.5rem] lg:hidden"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        <button type="button" className="absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={() => setIsOpen(false)} aria-label="Tutup menu navigasi" />
-                        <motion.nav
-                            id="mobile-navigation"
-                            className="relative max-h-full overflow-y-auto overscroll-contain border-t border-white/10 bg-ink px-6 py-5"
-                            initial={{ y: -16 }}
-                            animate={{ y: 0 }}
-                            exit={{ y: -16 }}
-                            aria-label="Navigasi mobile"
+            {createPortal(
+                <AnimatePresence>
+                    {isOpen && (
+                        <motion.div
+                            className="fixed inset-x-0 bottom-0 top-[5.5rem] z-40 isolate lg:hidden"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
                         >
-                            <div className="grid gap-1">
-                                {navItems.map(([id, label], index) => (
-                                    <a
-                                        key={id}
-                                        href={`#${id}`}
-                                        onClick={() => setIsOpen(false)}
-                                        className={`flex min-h-12 items-center justify-between border-b border-white/[0.06] py-3 text-sm uppercase tracking-[0.18em] ${activeSection === id ? 'text-gold' : 'text-white/70'}`}
-                                    >
-                                        <span>{label}</span>
-                                        <span className="text-xs text-gold">0{index + 1}</span>
-                                    </a>
-                                ))}
-                            </div>
-                        </motion.nav>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </header>
+                            <button type="button" className="absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={() => setIsOpen(false)} aria-label="Tutup menu navigasi" />
+                            <motion.nav
+                                id="mobile-navigation"
+                                className="relative z-10 max-h-full overflow-y-auto overscroll-contain border-t border-white/10 bg-ink px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl"
+                                initial={{ y: -16 }}
+                                animate={{ y: 0 }}
+                                exit={{ y: -16 }}
+                                aria-label="Navigasi mobile"
+                            >
+                                <div className="grid gap-1">
+                                    {navItems.map(([id, label], index) => (
+                                        <a
+                                            key={id}
+                                            href={`#${id}`}
+                                            onClick={() => setIsOpen(false)}
+                                            className={`flex min-h-12 items-center justify-between border-b border-white/[0.06] py-3 text-sm uppercase tracking-[0.18em] ${activeSection === id ? 'text-gold' : 'text-white/70'}`}
+                                        >
+                                            <span>{label}</span>
+                                            <span className="text-xs text-gold">0{index + 1}</span>
+                                        </a>
+                                    ))}
+                                </div>
+                            </motion.nav>
+                        </motion.div>
+                    )}
+                </AnimatePresence>,
+                document.body,
+            )}
+        </>
     );
 }
 
