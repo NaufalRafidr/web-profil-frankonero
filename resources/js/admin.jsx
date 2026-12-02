@@ -317,6 +317,29 @@ function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteNa
     const siteInitial = siteName.trim().charAt(0).toUpperCase() || 'M';
     const requestConfirmation = useConfirmation();
 
+    useEffect(() => {
+        if (!isOpen) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        const desktopMediaQuery = window.matchMedia('(min-width: 64rem)');
+        const handleKeydown = (event) => {
+            if (event.key === 'Escape') onClose();
+        };
+        const handleDesktopViewport = (event) => {
+            if (event.matches) onClose();
+        };
+
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleKeydown);
+        desktopMediaQuery.addEventListener('change', handleDesktopViewport);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeydown);
+            desktopMediaQuery.removeEventListener('change', handleDesktopViewport);
+        };
+    }, [isOpen, onClose]);
+
     const confirmLogout = async (event) => {
         event.preventDefault();
 
@@ -348,7 +371,7 @@ function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteNa
                 )}
             </AnimatePresence>
 
-            <aside className={`admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[18rem] flex-col overflow-hidden border-r border-white/[0.07] bg-[#0b0d0f] transition-transform duration-300 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <aside className={`admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] flex-col overflow-hidden border-r border-white/[0.07] bg-[#0b0d0f] transition-transform duration-300 lg:w-[18rem] lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
                 <div className="admin-sidebar__header flex h-16 shrink-0 items-center justify-between border-b border-white/[0.07] px-5">
                     <a href="/" className="group flex items-center gap-3" aria-label="Kembali ke portfolio">
                         <span className="grid size-9 place-items-center border border-gold/50 font-display text-lg text-gold transition group-hover:bg-gold group-hover:text-ink">{siteInitial}</span>
@@ -360,7 +383,7 @@ function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteNa
                     <button type="button" onClick={onClose} className="grid size-9 place-items-center text-white/50 lg:hidden" aria-label="Tutup sidebar"><X size={18} /></button>
                 </div>
 
-                <div className="admin-sidebar__content min-h-0 flex-1 overflow-hidden px-3 py-3">
+                <div className="admin-sidebar__content min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
                     <p className="px-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-white/35">Content Collection</p>
                     <nav className="admin-sidebar__nav mt-2 grid gap-0.5" aria-label="Navigasi admin">
                         {navigation.map(({ id, label, icon: Icon }) => (
@@ -519,7 +542,7 @@ function Field({ label, children, full = false }) {
     return <label className={`grid gap-2.5 ${full ? 'md:col-span-2' : ''}`}><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">{label}</span>{children}</label>;
 }
 
-const inputClass = 'min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 text-sm text-white outline-none transition placeholder:text-white/15 focus:border-gold/70';
+const inputClass = 'min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 text-base text-white outline-none transition placeholder:text-white/15 focus:border-gold/70 sm:text-sm';
 const textareaClass = `${inputClass} resize-none py-3 leading-6`;
 
 function ImageField({ value = '', onChange }) {
@@ -597,7 +620,7 @@ function ImageField({ value = '', onChange }) {
 
     return (
         <div className="grid gap-3">
-            <div className="flex gap-2" role="group" aria-label="Sumber foto">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Sumber foto">
                 <button type="button" onClick={() => selectSource('link')} className={`min-h-9 border px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] transition ${source === 'link' ? 'border-gold/60 bg-gold/10 text-gold' : 'border-white/10 text-white/40 hover:text-white'}`}>Kirim link</button>
                 <button type="button" onClick={() => selectSource('device')} className={`min-h-9 border px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] transition ${source === 'device' ? 'border-gold/60 bg-gold/10 text-gold' : 'border-white/10 text-white/40 hover:text-white'}`}>Pilih dari perangkat</button>
             </div>
@@ -1161,7 +1184,7 @@ function InlineContentEditor({ editor, onClose, onSave, variant = 'inline' }) {
 function Toast({ message }) {
     return (
         <AnimatePresence>
-            {message && <motion.div className="fixed bottom-5 right-5 z-[120] flex max-w-sm items-center gap-3 border border-gold/30 bg-[#17191b] px-5 py-4 text-xs text-white shadow-2xl" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}><span className="grid size-7 place-items-center rounded-full bg-gold text-ink"><Check size={14} /></span>{message}</motion.div>}
+            {message && <motion.div className="fixed bottom-4 left-4 right-4 z-[120] flex items-center gap-3 border border-gold/30 bg-[#17191b] px-5 py-4 text-xs text-white shadow-2xl sm:bottom-5 sm:left-auto sm:right-5 sm:max-w-sm" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}><span className="grid size-7 place-items-center rounded-full bg-gold text-ink"><Check size={14} /></span>{message}</motion.div>}
         </AnimatePresence>
     );
 }

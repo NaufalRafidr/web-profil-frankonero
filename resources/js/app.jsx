@@ -82,9 +82,9 @@ function getDetailRoute() {
 
 function MuseumLabel({ children }) {
     return (
-        <div className="flex items-center gap-3 text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-gold">
-            <span className="h-px w-8 bg-gold/70" />
-            {children}
+        <div className="flex min-w-0 items-center gap-3 text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-gold">
+            <span className="h-px w-8 shrink-0 bg-gold/70" />
+            <span className="min-w-0 break-words">{children}</span>
         </div>
     );
 }
@@ -122,6 +122,7 @@ function Reveal({ children, className = '', delay = 0 }) {
 
 function Modal({ children, onClose, label }) {
     useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
         const handleKeydown = (event) => {
             if (event.key === 'Escape') onClose();
         };
@@ -130,29 +131,29 @@ function Modal({ children, onClose, label }) {
         window.addEventListener('keydown', handleKeydown);
 
         return () => {
-            document.body.style.overflow = '';
+            document.body.style.overflow = previousOverflow;
             window.removeEventListener('keydown', handleKeydown);
         };
     }, [onClose]);
 
     return (
         <motion.div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xl sm:p-8"
+            className="fixed inset-0 z-[100] flex items-center justify-center overscroll-contain bg-black/80 p-3 backdrop-blur-xl sm:p-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onMouseDown={onClose}
+            onClick={onClose}
         >
             <motion.div
                 role="dialog"
                 aria-modal="true"
                 aria-label={label}
-                className="relative max-h-[90vh] w-full max-w-5xl overflow-y-auto border border-white/10 bg-charcoal shadow-2xl"
+                className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain border border-white/10 bg-charcoal shadow-2xl sm:max-h-[90vh]"
                 initial={{ opacity: 0, scale: 0.96, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: 12 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                onMouseDown={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
             >
                 <button
                     type="button"
@@ -172,6 +173,29 @@ function Navbar({ activeSection }) {
     const [isOpen, setIsOpen] = useState(false);
     const siteInitial = siteName.charAt(0).toUpperCase();
     const navbarImage = portfolio.owner.navbarImage;
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        const desktopMediaQuery = window.matchMedia('(min-width: 64rem)');
+        const handleKeydown = (event) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
+        const handleDesktopViewport = (event) => {
+            if (event.matches) setIsOpen(false);
+        };
+
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleKeydown);
+        desktopMediaQuery.addEventListener('change', handleDesktopViewport);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeydown);
+            desktopMediaQuery.removeEventListener('change', handleDesktopViewport);
+        };
+    }, [isOpen]);
 
     return (
         <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-ink/75 backdrop-blur-xl">
@@ -203,7 +227,8 @@ function Navbar({ activeSection }) {
                         className="grid size-10 place-items-center border border-white/15 text-white lg:hidden"
                         onClick={() => setIsOpen((value) => !value)}
                         aria-expanded={isOpen}
-                        aria-label="Buka menu navigasi"
+                        aria-controls="mobile-navigation"
+                        aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
                     >
                         {isOpen ? <X size={19} /> : <Menu size={19} />}
                     </button>
@@ -212,27 +237,36 @@ function Navbar({ activeSection }) {
 
             <AnimatePresence>
                 {isOpen && (
-                    <motion.nav
-                        className="border-t border-white/10 bg-ink px-6 py-5 lg:hidden"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        aria-label="Navigasi mobile"
+                    <motion.div
+                        className="fixed inset-x-0 bottom-0 top-[5.5rem] lg:hidden"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
                     >
-                        <div className="grid gap-1">
-                            {navItems.map(([id, label], index) => (
-                                <a
-                                    key={id}
-                                    href={`#${id}`}
-                                    onClick={() => setIsOpen(false)}
-                                    className="flex items-center justify-between border-b border-white/[0.06] py-3 text-sm uppercase tracking-[0.18em] text-white/70"
-                                >
-                                    <span>{label}</span>
-                                    <span className="text-xs text-gold">0{index + 1}</span>
-                                </a>
-                            ))}
-                        </div>
-                    </motion.nav>
+                        <button type="button" className="absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={() => setIsOpen(false)} aria-label="Tutup menu navigasi" />
+                        <motion.nav
+                            id="mobile-navigation"
+                            className="relative max-h-full overflow-y-auto overscroll-contain border-t border-white/10 bg-ink px-6 py-5"
+                            initial={{ y: -16 }}
+                            animate={{ y: 0 }}
+                            exit={{ y: -16 }}
+                            aria-label="Navigasi mobile"
+                        >
+                            <div className="grid gap-1">
+                                {navItems.map(([id, label], index) => (
+                                    <a
+                                        key={id}
+                                        href={`#${id}`}
+                                        onClick={() => setIsOpen(false)}
+                                        className={`flex min-h-12 items-center justify-between border-b border-white/[0.06] py-3 text-sm uppercase tracking-[0.18em] ${activeSection === id ? 'text-gold' : 'text-white/70'}`}
+                                    >
+                                        <span>{label}</span>
+                                        <span className="text-xs text-gold">0{index + 1}</span>
+                                    </a>
+                                ))}
+                            </div>
+                        </motion.nav>
+                    </motion.div>
                 )}
             </AnimatePresence>
         </header>
@@ -243,7 +277,7 @@ function Hero() {
     const reduceMotion = useReducedMotion();
 
     return (
-        <section id="home" className="relative flex min-h-screen items-center overflow-hidden pb-16 pt-32">
+        <section id="home" className="relative flex min-h-dvh items-center overflow-hidden pb-16 pt-32">
             <div className="hero-grid absolute inset-0 opacity-40" />
             <div className="absolute -right-32 top-20 size-[34rem] rounded-full bg-gold/[0.06] blur-[120px]" />
             <div className="absolute left-[8%] top-32 hidden h-[56%] w-px bg-gradient-to-b from-transparent via-gold/30 to-transparent lg:block" />
@@ -717,6 +751,7 @@ function GalleryTile({ photo, index, onSelect }) {
 function Gallery() {
     const [activeCategory, setActiveCategory] = useState('All');
     const [selectedPhoto, setSelectedPhoto] = useState(null);
+    const swipeStartRef = useRef(null);
     const filteredPhotos = useMemo(
         () => activeCategory === 'All' ? portfolio.gallery : portfolio.gallery.filter((photo) => photo.category === activeCategory),
         [activeCategory],
@@ -730,6 +765,22 @@ function Gallery() {
 
             return filteredPhotos[nextIndex];
         });
+    };
+    const startPhotoSwipe = (event) => {
+        const touch = event.touches[0];
+        swipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const finishPhotoSwipe = (event) => {
+        const start = swipeStartRef.current;
+        const touch = event.changedTouches[0];
+        swipeStartRef.current = null;
+        if (!start || !touch || filteredPhotos.length < 2) return;
+
+        const horizontalDistance = touch.clientX - start.x;
+        const verticalDistance = touch.clientY - start.y;
+        if (Math.abs(horizontalDistance) < 50 || Math.abs(horizontalDistance) <= Math.abs(verticalDistance)) return;
+
+        selectRelativePhoto(horizontalDistance > 0 ? -1 : 1);
     };
 
     useEffect(() => {
@@ -768,7 +819,7 @@ function Gallery() {
             <AnimatePresence>
                 {selectedPhoto && (
                     <Modal onClose={() => setSelectedPhoto(null)} label={`Foto ${selectedPhoto.title}`}>
-                        <div className="relative flex min-h-64 max-h-[70vh] items-center justify-center overflow-hidden bg-black">
+                        <div className="relative flex min-h-64 max-h-[70dvh] touch-pan-y items-center justify-center overflow-hidden bg-black" onTouchStart={startPhotoSwipe} onTouchEnd={finishPhotoSwipe}>
                             <img src={selectedPhoto.image} alt={selectedPhoto.title} className="block max-h-[70vh] w-auto max-w-full object-contain" />
                             {filteredPhotos.length > 1 && (
                                 <>
@@ -962,9 +1013,9 @@ function DetailPage({ detail }) {
                 <div className="page-shell flex h-20 items-center justify-between">
                     <a href="/" className="flex items-center gap-3" aria-label={`Kembali ke ${siteName}`}>
                         <span className="grid size-9 place-items-center overflow-hidden border border-gold/50 font-display text-lg text-gold">{portfolio.owner.navbarImage ? <img src={portfolio.owner.navbarImage} alt={`Foto ${portfolio.owner.name}`} className="size-full object-cover" /> : siteName.charAt(0).toUpperCase()}</span>
-                        <span className="max-w-44 text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-white/80">{siteName}</span>
+                        <span className="hidden max-w-44 text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-white/80 min-[28rem]:block">{siteName}</span>
                     </a>
-                    <a href={backHref} className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold transition hover:text-white">← Kembali ke koleksi</a>
+                    <a href={backHref} className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold transition hover:text-white">← <span className="sm:hidden">Kembali</span><span className="hidden sm:inline">Kembali ke koleksi</span></a>
                 </div>
             </header>
 
@@ -1047,27 +1098,25 @@ function App() {
         const previousScrollRestoration = window.history.scrollRestoration;
         window.history.scrollRestoration = 'manual';
 
-        const clearLocationHash = () => {
-            if (!window.location.hash) return;
-
-            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-        };
-
-        clearLocationHash();
-        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-
         const scrollFrame = window.requestAnimationFrame(() => {
+            const targetId = decodeURIComponent(window.location.hash.slice(1));
+            const target = !detail && navItems.some(([id]) => id === targetId)
+                ? document.getElementById(targetId)
+                : null;
+
+            if (target) {
+                target.scrollIntoView({ block: 'start', behavior: 'auto' });
+                return;
+            }
+
             window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         });
 
-        window.addEventListener('hashchange', clearLocationHash);
-
         return () => {
             window.cancelAnimationFrame(scrollFrame);
-            window.removeEventListener('hashchange', clearLocationHash);
             window.history.scrollRestoration = previousScrollRestoration;
         };
-    }, []);
+    }, [detail?.collection, detail?.item.title]);
 
     useEffect(() => {
         document.title = `${siteName} — A Journey Through Time`;

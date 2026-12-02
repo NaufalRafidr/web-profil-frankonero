@@ -79,7 +79,7 @@ export function RichTextEditor({ value = '', onChange, placeholder = '', classNa
                 aria-multiline="true"
                 aria-label="Isi teks"
                 data-placeholder={placeholder}
-                className={`min-h-36 w-full border border-white/10 bg-[#0d0f11] px-3.5 py-3 text-sm leading-6 text-white outline-none transition empty:before:pointer-events-none empty:before:text-white/15 empty:before:content-[attr(data-placeholder)] focus:border-gold/70 [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic ${className}`}
+                className={`min-h-36 w-full border border-white/10 bg-[#0d0f11] px-3.5 py-3 text-base leading-6 text-white outline-none transition empty:before:pointer-events-none empty:before:text-white/15 empty:before:content-[attr(data-placeholder)] focus:border-gold/70 sm:text-sm [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic ${className}`}
                 onInput={(event) => {
                     if (!event.currentTarget.textContent.trim()) event.currentTarget.innerHTML = '';
                     onChange(event.currentTarget.innerHTML);
