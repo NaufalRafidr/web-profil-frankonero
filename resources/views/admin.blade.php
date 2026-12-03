@@ -6,6 +6,7 @@
         <meta name="theme-color" content="#0e1012">
         <meta name="description" content="Dashboard pengelolaan konten Personal Museum.">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
         <title>Admin Console — Personal Museum</title>
 
