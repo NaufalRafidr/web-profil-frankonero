@@ -782,8 +782,22 @@ function ProfileEditor({ content, publishedContent, onSave, onReset }) {
                     <Field label="Deskripsi Personal" full><textarea required rows="5" className={textareaClass} value={owner.description} onChange={(event) => updateOwner('description', event.target.value)} /></Field>
                     <Field label="Keahlian (pisahkan dengan koma)" full><input required className={inputClass} value={owner.interests.join(', ')} onChange={(event) => updateOwner('interests', event.target.value.split(',').map((item) => item.trim()).filter(Boolean))} /></Field>
                     <Field label="Prinsip Hidup" full><textarea required rows="3" className={textareaClass} value={owner.principle} onChange={(event) => updateOwner('principle', event.target.value)} /></Field>
-                    <div className="grid gap-2.5 md:col-span-2"><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">Foto Profil</span><ImageField value={owner.portrait} onChange={(value) => updateOwner('portrait', value)} /></div>
-                    <div className="grid gap-2.5 md:col-span-2"><span className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-white/35">Foto Navbar</span><ImageField value={owner.navbarImage} onChange={(value) => updateOwner('navbarImage', value)} /></div>
+                    <div className="grid gap-6 border-t border-white/[0.07] pt-6 md:col-span-2">
+                        <section className="grid gap-4 border border-white/[0.08] bg-white/[0.02] p-4 sm:p-5">
+                            <div>
+                                <p className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-gold">Foto Profil</p>
+                                <p className="mt-1.5 text-xs leading-5 text-white/35">Foto utama berukuran besar yang tampil pada bagian Hero halaman Home.</p>
+                            </div>
+                            <ImageField value={owner.portrait} onChange={(value) => updateOwner('portrait', value)} />
+                        </section>
+                        <section className="grid gap-4 border border-white/[0.08] bg-white/[0.02] p-4 sm:p-5">
+                            <div>
+                                <p className="text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-gold">Foto Navbar</p>
+                                <p className="mt-1.5 text-xs leading-5 text-white/35">Foto kecil yang tampil di samping nama website pada navbar halaman publik.</p>
+                            </div>
+                            <ImageField value={owner.navbarImage} onChange={(value) => updateOwner('navbarImage', value)} />
+                        </section>
+                    </div>
                 </div>
                 <div className="flex flex-col gap-4 border-t border-white/[0.07] p-5 sm:px-7 sm:py-6">
                     {validationError && <p role="alert" className="text-sm text-red-300">{validationError}</p>}
