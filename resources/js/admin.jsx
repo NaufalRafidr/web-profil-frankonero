@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
     Archive,
@@ -295,6 +295,55 @@ function getInitialContent() {
     } catch {
         return cloneContent(portfolio);
     }
+}
+
+function cacheAdminContent(content, publishedContent) {
+    window.localStorage.setItem('museum-admin-content', JSON.stringify(content));
+    window.localStorage.removeItem('museum-admin-draft');
+
+    if (publishedContent) {
+        window.localStorage.setItem('museum-portfolio-content', JSON.stringify(publishedContent));
+    }
+}
+
+async function getServerContent() {
+    const response = await fetch('/admin/portfolio-content', {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+        throw new Error('Konten dashboard tidak dapat dimuat dari server.');
+    }
+
+    return response.json();
+}
+
+async function updateServerContent(content, publishedContent) {
+    const payload = { content };
+
+    if (publishedContent) {
+        payload.published_content = publishedContent;
+    }
+
+    const response = await fetch('/admin/portfolio-content', {
+        method: 'PUT',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        },
+        body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+        const validationMessage = Object.values(result.errors || {}).flat()[0];
+
+        throw new Error(validationMessage || result.message || 'Konten dashboard gagal disimpan ke server.');
+    }
+
+    return result;
 }
 
 function getItemTitle(item) {
@@ -1295,8 +1344,59 @@ function AdminApp() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [editor, setEditor] = useState(null);
     const [toast, setToast] = useState('');
-    const [status, setStatus] = useState('All changes are stored locally');
+    const [status, setStatus] = useState('Menghubungkan ke server...');
     const requestConfirmation = useConfirmation();
+    const serverSaveQueue = useRef(Promise.resolve());
+    const hasPendingLocalChanges = useRef(false);
+
+    useEffect(() => {
+        let isActive = true;
+
+        const synchronizeContent = async () => {
+            try {
+                const serverContent = await getServerContent();
+
+                if (!isActive || hasPendingLocalChanges.current) return;
+
+                if (serverContent.content) {
+                    const normalizedContent = normalizePortfolioContent(serverContent.content);
+                    const normalizedPublishedContent = serverContent.published_content
+                        ? createPublishedPortfolioContent(serverContent.published_content)
+                        : createPublishedPortfolioContent(normalizedContent);
+
+                    setContent(cloneContent(normalizedContent));
+                    setPublishedContent(cloneContent(normalizedPublishedContent));
+                    cacheAdminContent(normalizedContent, normalizedPublishedContent);
+                    setStatus('Semua perubahan tersimpan di server');
+
+                    return;
+                }
+
+                const localContent = getInitialContent();
+                const localPublishedContent = createPublishedPortfolioContent(localContent);
+                const migratedContent = await updateServerContent(localContent, localPublishedContent);
+
+                if (!isActive || hasPendingLocalChanges.current) return;
+
+                setContent(cloneContent(normalizePortfolioContent(migratedContent.content)));
+                setPublishedContent(cloneContent(createPublishedPortfolioContent(migratedContent.published_content)));
+                cacheAdminContent(migratedContent.content, migratedContent.published_content);
+                setStatus('Data lokal berhasil dipindahkan ke server');
+                setToast('Konten dashboard kini tersimpan dan dapat dilihat dari semua perangkat.');
+            } catch (error) {
+                if (!isActive) return;
+
+                setStatus('Gagal terhubung ke server');
+                setToast(error.message || 'Konten server tidak dapat dimuat. Data lokal tetap aman.');
+            }
+        };
+
+        synchronizeContent();
+
+        return () => {
+            isActive = false;
+        };
+    }, []);
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -1316,15 +1416,38 @@ function AdminApp() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const enqueueServerSave = (nextContent, nextPublishedContent) => {
+        hasPendingLocalChanges.current = true;
+        setStatus('Menyimpan ke server...');
+
+        serverSaveQueue.current = serverSaveQueue.current
+            .catch(() => undefined)
+            .then(() => updateServerContent(nextContent, nextPublishedContent))
+            .then((savedContent) => {
+                if (savedContent.published_content) {
+                    setPublishedContent(cloneContent(createPublishedPortfolioContent(savedContent.published_content)));
+                }
+
+                hasPendingLocalChanges.current = false;
+                setStatus('Semua perubahan tersimpan di server');
+            })
+            .catch((error) => {
+                hasPendingLocalChanges.current = false;
+                setStatus('Gagal menyimpan ke server');
+                setToast(error.message || 'Perubahan belum tersimpan ke server. Coba lagi.');
+            });
+    };
+
     const persistContent = (nextContent) => {
-        window.localStorage.setItem('museum-admin-content', JSON.stringify(nextContent));
-        window.localStorage.setItem('museum-portfolio-content', JSON.stringify(createPublishedPortfolioContent(nextContent)));
-        window.localStorage.removeItem('museum-admin-draft');
+        const nextPublishedContent = createPublishedPortfolioContent(nextContent);
+
+        cacheAdminContent(nextContent, nextPublishedContent);
+        enqueueServerSave(nextContent, nextPublishedContent);
     };
 
     const persistAdminContent = (nextContent) => {
-        window.localStorage.setItem('museum-admin-content', JSON.stringify(nextContent));
-        window.localStorage.removeItem('museum-admin-draft');
+        cacheAdminContent(nextContent);
+        enqueueServerSave(nextContent);
     };
 
     const saveProfile = (nextContent) => {
@@ -1332,16 +1455,13 @@ function AdminApp() {
 
         setContent(nextContent);
         setPublishedContent(cloneContent(nextPublishedContent));
-        persistAdminContent(nextContent);
-        window.localStorage.setItem('museum-portfolio-content', JSON.stringify(nextPublishedContent));
-        setStatus('Profile saved just now');
+        persistContent(nextContent);
         setToast('Profile & Hero berhasil disimpan.');
     };
 
     const resetProfile = (nextContent) => {
         setContent(nextContent);
         persistAdminContent(nextContent);
-        setStatus('Profile reset to published version');
         setToast('Profile & Hero dikembalikan ke versi terakhir yang dipublikasikan.');
     };
 
@@ -1357,7 +1477,6 @@ function AdminApp() {
 
         setContent(nextContent);
         persistContent(nextContent);
-        setStatus(publicationStatus === 'published' ? 'Item published just now' : 'Draft saved just now');
         setEditor(null);
         setToast(publicationStatus === 'published' ? 'Item berhasil dipublikasikan.' : 'Item berhasil disimpan sebagai draft.');
     };
@@ -1375,14 +1494,12 @@ function AdminApp() {
         setContent(nextContent);
         persistContent(nextContent);
         setEditor(null);
-        setStatus('Item deleted just now');
         setToast('Item berhasil dihapus.');
     };
 
     const saveContact = (nextContent) => {
         setContent(nextContent);
         persistContent(nextContent);
-        setStatus('Contact saved just now');
         setToast('Informasi Contact berhasil disimpan.');
     };
 
@@ -1397,7 +1514,6 @@ function AdminApp() {
 
         setContent(nextContent);
         persistContent(nextContent);
-        setStatus(`${collectionConfig[section].title} heading saved just now`);
         setToast(`Judul ${collectionConfig[section].title} berhasil disimpan.`);
     };
 

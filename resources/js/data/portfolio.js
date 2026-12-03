@@ -317,4 +317,28 @@ export function getPortfolioContent() {
     }
 }
 
-export const portfolio = getPortfolioContent();
+export let portfolio = getPortfolioContent();
+
+export async function loadPortfolioContent() {
+    try {
+        const response = await fetch('/portfolio-content', {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+        });
+
+        if (!response.ok) {
+            throw new Error('Konten portfolio tidak dapat dimuat dari server.');
+        }
+
+        const result = await response.json();
+
+        if (result.content) {
+            portfolio = createPublishedPortfolioContent(result.content);
+            window.localStorage.setItem('museum-portfolio-content', JSON.stringify(portfolio));
+        }
+    } catch {
+        portfolio = getPortfolioContent();
+    }
+
+    return portfolio;
+}
