@@ -492,7 +492,7 @@ function Overview({ content, onNavigate, siteName }) {
                 <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <div className="flex items-center gap-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-gold"><Sparkles size={14} /> {siteName} Control Room</div>
-                        <h1 className="mt-5 max-w-2xl font-display text-4xl leading-tight text-white sm:text-5xl">Selamat datang kembali, curator.</h1>
+                        <h1 className="mt-5 max-w-2xl font-display text-4xl leading-tight text-white sm:text-5xl">Selamat datang kembali, {content.owner.name}.</h1>
                         <p className="mt-4 max-w-2xl text-sm leading-7 text-white/45">Kelola seluruh chapter perjalanan Anda dari satu ruang. Konten yang dipublikasikan akan muncul pada portfolio setelah halaman direfresh.</p>
                     </div>
                     <button type="button" onClick={() => onNavigate('profile')} className="flex min-h-11 w-fit items-center gap-3 border border-gold/40 px-5 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-gold transition hover:bg-gold hover:text-ink">Continue curating <ArrowUpRight size={15} /></button>
