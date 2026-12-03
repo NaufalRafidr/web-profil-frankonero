@@ -678,7 +678,7 @@ function ImageField({ value = '', onChange }) {
             ) : (
                 <input type="file" accept="image/*" className={`${inputClass} py-2 file:mr-3 file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink`} onChange={handleFile} />
             )}
-            <p className="text-[0.62rem] leading-5 text-white/30">Foto dari perangkat akan disimpan di browser ini. Maksimal 12 MB sebelum dikompres.</p>
+            <p className="text-[0.62rem] leading-5 text-white/30">Foto dari perangkat akan dikompres, lalu disimpan ke server bersama konten saat form disimpan. Maksimal 12 MB sebelum dikompres.</p>
             {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
             {value && (
                 <div className="flex flex-wrap items-start gap-3">
@@ -735,6 +735,7 @@ function ProfileEditor({ content, publishedContent, onSave, onReset }) {
 
         const requiredValues = [
             site.name,
+            site.exhibitionLabel,
             owner.name,
             owner.role,
             owner.description,
@@ -762,6 +763,17 @@ function ProfileEditor({ content, publishedContent, onSave, onReset }) {
                 />
                 <div className="grid gap-6 p-5 md:grid-cols-2 sm:p-7">
                     <Field label="Nama Website" full><input required className={inputClass} value={site.name} onChange={(event) => updateSite('name', event.target.value)} /></Field>
+                    <Field label="Label Exhibition Home" full>
+                        <input
+                            required
+                            maxLength={120}
+                            className={inputClass}
+                            value={site.exhibitionLabel}
+                            placeholder="Exhibition 001 · The Beginning"
+                            onChange={(event) => updateSite('exhibitionLabel', event.target.value)}
+                        />
+                        <span className="text-[0.62rem] leading-5 text-white/30">Teks ini tampil sebagai label emas di bagian paling atas Hero halaman Home.</span>
+                    </Field>
                     <Field label="Nama Lengkap"><input required className={inputClass} value={owner.name} onChange={(event) => updateOwner('name', event.target.value)} /></Field>
                     <Field label="Bidang Keahlian"><input required className={inputClass} value={owner.role} onChange={(event) => updateOwner('role', event.target.value)} /></Field>
                     <Field label="Deskripsi Personal" full><textarea required rows="5" className={textareaClass} value={owner.description} onChange={(event) => updateOwner('description', event.target.value)} /></Field>

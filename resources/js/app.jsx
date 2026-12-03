@@ -295,7 +295,7 @@ function Hero() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15, duration: 0.7 }}
                     >
-                        <MuseumLabel>Exhibition 001 · The Beginning</MuseumLabel>
+                        <MuseumLabel>{portfolio.site.exhibitionLabel}</MuseumLabel>
                     </motion.div>
                     <motion.p
                         className="mt-8 text-xs uppercase tracking-[0.28em] text-white/50"
