@@ -2,6 +2,7 @@ export const defaultPortfolio = {
     site: {
         name: 'Personal Museum',
         exhibitionLabel: 'Exhibition 001 · The Beginning',
+        adminLogo: '',
     },
     owner: {
         name: '[Nama Lengkap]',

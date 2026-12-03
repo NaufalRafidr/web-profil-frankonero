@@ -362,7 +362,7 @@ function getItemMeta(section, item) {
     return metaBySection[section];
 }
 
-function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteName }) {
+function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteName, logoUrl }) {
     const siteInitial = siteName.trim().charAt(0).toUpperCase() || 'M';
     const requestConfirmation = useConfirmation();
 
@@ -423,7 +423,9 @@ function Sidebar({ activeSection, isOpen, onClose, onNavigate, ownerName, siteNa
             <aside className={`admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] flex-col overflow-hidden border-r border-white/[0.07] bg-[#0b0d0f] transition-transform duration-300 lg:w-[18rem] lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
                 <div className="admin-sidebar__header flex h-16 shrink-0 items-center justify-between border-b border-white/[0.07] px-5">
                     <a href="/" className="group flex items-center gap-3" aria-label="Kembali ke portfolio">
-                        <span className="grid size-9 place-items-center border border-gold/50 font-display text-lg text-gold transition group-hover:bg-gold group-hover:text-ink">{siteInitial}</span>
+                        <span className={`grid size-9 shrink-0 place-items-center overflow-hidden border border-gold/50 transition group-hover:border-gold ${logoUrl ? 'p-1 group-hover:bg-gold/10' : 'font-display text-lg text-gold group-hover:bg-gold group-hover:text-ink'}`}>
+                            {logoUrl ? <img src={logoUrl} alt="" aria-hidden="true" className="size-full object-contain" /> : siteInitial}
+                        </span>
                         <span>
                             <span className="block max-w-40 truncate text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/80">{siteName}</span>
                             <span className="mt-0.5 block text-[0.55rem] uppercase tracking-[0.23em] text-white/30">Admin Console</span>
@@ -594,7 +596,7 @@ function Field({ label, children, full = false }) {
 const inputClass = 'min-h-11 w-full border border-white/10 bg-[#0d0f11] px-3.5 text-base text-white outline-none transition placeholder:text-white/15 focus:border-gold/70 sm:text-sm';
 const textareaClass = `${inputClass} resize-none py-3 leading-6`;
 
-function ImageField({ value = '', onChange }) {
+function ImageField({ value = '', onChange, imageLabel = 'Foto', maxDimension = 1600 }) {
     const [source, setSource] = useState(() => value.startsWith('data:image/') ? 'device' : 'link');
     const [error, setError] = useState('');
     const requestConfirmation = useConfirmation();
@@ -602,8 +604,8 @@ function ImageField({ value = '', onChange }) {
     const selectSource = async (nextSource) => {
         if (nextSource === 'link' && value.startsWith('data:image/')) {
             const confirmed = await requestConfirmation({
-                title: 'Ganti sumber foto?',
-                message: 'Foto yang dipilih dari perangkat akan dihapus dari field ini.',
+                title: `Ganti sumber ${imageLabel.toLowerCase()}?`,
+                message: `${imageLabel} yang dipilih dari perangkat akan dihapus dari field ini.`,
                 confirmLabel: 'Ya, ganti',
             });
             if (!confirmed) return;
@@ -615,8 +617,8 @@ function ImageField({ value = '', onChange }) {
     };
     const removeImage = async () => {
         const confirmed = await requestConfirmation({
-            title: 'Hapus foto?',
-            message: 'Foto akan dihapus dari konten ini. Tindakan ini baru tersimpan setelah Anda menyimpan perubahan.',
+            title: `Hapus ${imageLabel.toLowerCase()}?`,
+            message: `${imageLabel} akan dihapus dari konten ini. Tindakan ini baru tersimpan setelah Anda menyimpan perubahan.`,
         });
         if (!confirmed) return;
 
@@ -645,14 +647,15 @@ function ImageField({ value = '', onChange }) {
                 reader.onerror = () => reject(new Error('File tidak dapat dibaca.'));
                 reader.onload = () => {
                     const image = new Image();
-                    image.onerror = () => reject(new Error('File gambar tidak valid.'));
+                    image.onerror = () => reject(new Error(`File ${imageLabel.toLowerCase()} tidak valid.`));
                     image.onload = () => {
-                        const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+                        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round(image.width * scale));
                         canvas.height = Math.max(1, Math.round(image.height * scale));
                         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                        const outputType = file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
+                        resolve(canvas.toDataURL(outputType, outputType === 'image/png' ? undefined : 0.82));
                     };
                     image.src = reader.result;
                 };
@@ -663,13 +666,13 @@ function ImageField({ value = '', onChange }) {
             setSource('device');
             setError('');
         } catch (fileError) {
-            setError(fileError.message || 'Foto gagal dimuat. Coba pilih file lain.');
+            setError(fileError.message || `${imageLabel} gagal dimuat. Coba pilih file lain.`);
         }
     };
 
     return (
         <div className="grid gap-3">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Sumber foto">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={`Sumber ${imageLabel.toLowerCase()}`}>
                 <button type="button" onClick={() => selectSource('link')} className={`min-h-9 border px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] transition ${source === 'link' ? 'border-gold/60 bg-gold/10 text-gold' : 'border-white/10 text-white/40 hover:text-white'}`}>Kirim link</button>
                 <button type="button" onClick={() => selectSource('device')} className={`min-h-9 border px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] transition ${source === 'device' ? 'border-gold/60 bg-gold/10 text-gold' : 'border-white/10 text-white/40 hover:text-white'}`}>Pilih dari perangkat</button>
             </div>
@@ -678,12 +681,12 @@ function ImageField({ value = '', onChange }) {
             ) : (
                 <input type="file" accept="image/*" className={`${inputClass} py-2 file:mr-3 file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink`} onChange={handleFile} />
             )}
-            <p className="text-[0.62rem] leading-5 text-white/30">Foto dari perangkat akan dikompres, lalu disimpan ke server bersama konten saat form disimpan. Maksimal 12 MB sebelum dikompres.</p>
+            <p className="text-[0.62rem] leading-5 text-white/30">{imageLabel} dari perangkat akan dikompres, lalu disimpan ke server bersama konten saat form disimpan. Maksimal 12 MB sebelum dikompres.</p>
             {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
             {value && (
                 <div className="flex flex-wrap items-start gap-3">
-                    <img src={value} alt="Preview foto" className="max-h-40 w-fit max-w-full border border-white/10 object-contain" />
-                    <button type="button" onClick={removeImage} className="min-h-9 border border-red-400/30 px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-red-300 transition hover:border-red-400/60 hover:bg-red-400/10">Hapus foto</button>
+                    <img src={value} alt={`Preview ${imageLabel.toLowerCase()}`} className="max-h-40 w-fit max-w-full border border-white/10 object-contain" />
+                    <button type="button" onClick={removeImage} className="min-h-9 border border-red-400/30 px-3 text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-red-300 transition hover:border-red-400/60 hover:bg-red-400/10">Hapus {imageLabel.toLowerCase()}</button>
                 </div>
             )}
         </div>
@@ -1260,6 +1263,37 @@ function PasswordVisibilityButton({ isVisible, label, onToggle }) {
     );
 }
 
+function AdminLogoSettingsPanel({ logo, onSave }) {
+    const [draftLogo, setDraftLogo] = useState(logo || '');
+
+    useEffect(() => {
+        setDraftLogo(logo || '');
+    }, [logo]);
+
+    const saveLogo = (event) => {
+        event.preventDefault();
+        onSave(draftLogo);
+    };
+
+    return (
+        <section>
+            <div className="mb-8">
+                <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-gold">Brand settings</p>
+                <h1 className="mt-3 font-display text-3xl text-white sm:text-4xl">Logo dashboard admin</h1>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-white/45">Unggah logo yang akan tampil di pojok kiri atas dashboard. Jika dikosongkan, favicon website akan digunakan.</p>
+            </div>
+
+            <form onSubmit={saveLogo} className="grid gap-5 border border-white/[0.08] bg-[#131619] p-5 sm:p-8">
+                <ImageField value={draftLogo} onChange={setDraftLogo} imageLabel="Logo" maxDimension={512} />
+                <div className="flex flex-wrap gap-3 border-t border-white/[0.07] pt-5">
+                    <button type="button" onClick={() => setDraftLogo(logo || '')} className="min-h-11 border border-white/10 px-5 text-[0.62rem] font-bold uppercase tracking-[0.15em] text-white/50 transition hover:border-white/30 hover:text-white">Batalkan perubahan</button>
+                    <button type="submit" className="flex min-h-11 items-center gap-2 bg-gold px-5 text-[0.62rem] font-bold uppercase tracking-[0.15em] text-ink transition hover:bg-[#dbb970]"><Save size={15} /> Simpan logo</button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
 function SettingsPanel({ onSaved }) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [password, setPassword] = useState('');
@@ -1529,17 +1563,36 @@ function AdminApp() {
         setToast(`Judul ${collectionConfig[section].title} berhasil disimpan.`);
     };
 
+    const saveAdminLogo = (adminLogo) => {
+        const nextContent = {
+            ...content,
+            site: {
+                ...content.site,
+                adminLogo,
+            },
+        };
+
+        setContent(nextContent);
+        persistAdminContent(nextContent);
+        setToast(adminLogo ? 'Logo dashboard berhasil disimpan.' : 'Logo dashboard dikembalikan ke favicon website.');
+    };
+
     const renderContent = () => {
         if (activeSection === 'overview') return <Overview content={content} onNavigate={navigate} siteName={content.site.name || 'Personal Museum'} />;
         if (activeSection === 'profile') return <ProfileEditor content={content} publishedContent={publishedContent} onSave={saveProfile} onReset={resetProfile} />;
         if (activeSection === 'contact') return <ContactEditor content={content} onSave={saveContact} />;
-        if (activeSection === 'settings') return <SettingsPanel onSaved={(message) => { setStatus('Password updated just now'); setToast(message); }} />;
+        if (activeSection === 'settings') return (
+            <div className="grid max-w-3xl gap-12">
+                <AdminLogoSettingsPanel logo={content.site.adminLogo} onSave={saveAdminLogo} />
+                <SettingsPanel onSaved={(message) => { setStatus('Password updated just now'); setToast(message); }} />
+            </div>
+        );
         return <CollectionManager section={activeSection} sectionHeading={content.sectionHeadings[activeSection]} items={content[activeSection]} editor={editor} onAdd={() => openNewItem(activeSection)} onEdit={(index) => openExistingItem(activeSection, index)} onDelete={(index) => deleteItem(activeSection, index)} onCancelEdit={() => setEditor(null)} onSaveItem={saveItem} onSaveSectionHeading={saveSectionHeading} />;
     };
 
     return (
         <div className="min-h-screen bg-[#0e1012] text-white selection:bg-gold selection:text-ink">
-            <Sidebar activeSection={activeSection} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} onNavigate={navigate} ownerName={content.owner.name} siteName={content.site.name || 'Personal Museum'} />
+            <Sidebar activeSection={activeSection} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} onNavigate={navigate} ownerName={content.owner.name} siteName={content.site.name || 'Personal Museum'} logoUrl={content.site.adminLogo} />
             <div className="min-h-screen lg:pl-[18rem]">
                 <Topbar activeSection={activeSection} onMenu={() => setIsSidebarOpen(true)} status={status} />
                 <main className="p-4 sm:p-7 lg:p-9">
