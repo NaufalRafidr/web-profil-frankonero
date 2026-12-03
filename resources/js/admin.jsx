@@ -763,7 +763,7 @@ function ProfileEditor({ content, publishedContent, onSave, onReset }) {
                 />
                 <div className="grid gap-6 p-5 md:grid-cols-2 sm:p-7">
                     <Field label="Nama Website" full><input required className={inputClass} value={site.name} onChange={(event) => updateSite('name', event.target.value)} /></Field>
-                    <Field label="Label Exhibition Home" full>
+                    <Field label="Label Kecil" full>
                         <input
                             required
                             maxLength={120}
