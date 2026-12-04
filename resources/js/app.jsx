@@ -1016,10 +1016,10 @@ function DetailPage({ detail }) {
     return (
         <div className="min-h-screen bg-ink text-white">
             <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-ink/85 backdrop-blur-xl">
-                <div className="page-shell flex h-20 items-center justify-between">
-                    <a href="/" className="flex items-center gap-3" aria-label={`Kembali ke ${siteName}`}>
-                        <span className="grid size-9 place-items-center overflow-hidden border border-gold/50 font-display text-lg text-gold">{portfolio.owner.navbarImage ? <img src={portfolio.owner.navbarImage} alt={`Foto ${portfolio.owner.name}`} className="size-full object-cover" /> : siteName.charAt(0).toUpperCase()}</span>
-                        <span className="hidden max-w-44 text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-white/80 min-[28rem]:block">{siteName}</span>
+                <div className="page-shell flex h-[5.5rem] items-center justify-between">
+                    <a href="/" className="group flex items-center gap-4" aria-label={`Kembali ke ${siteName}`}>
+                        <span className="grid size-16 place-items-center overflow-hidden border border-gold/50 font-display text-2xl text-gold transition group-hover:border-gold">{portfolio.owner.navbarImage ? <img src={portfolio.owner.navbarImage} alt={`Foto ${portfolio.owner.name}`} className="size-full object-cover" /> : siteName.charAt(0).toUpperCase()}</span>
+                        <span className="hidden max-w-56 text-[0.9rem] font-semibold uppercase leading-5 tracking-[0.18em] text-white/90 sm:block">{siteName}</span>
                     </a>
                     <a href={backHref} className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold transition hover:text-white">← <span className="sm:hidden">Kembali</span><span className="hidden sm:inline">Kembali ke koleksi</span></a>
                 </div>
